@@ -10,8 +10,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("小唐桌宠")]
 [assembly: AssemblyDescription("XiaoTang Desktop Pet — local keyboard and mouse animation")]
 [assembly: AssemblyProduct("小唐桌宠")]
-[assembly: AssemblyVersion("1.2.5.0")]
-[assembly: AssemblyFileVersion("1.2.5.0")]
+[assembly: AssemblyVersion("1.2.6.0")]
+[assembly: AssemblyFileVersion("1.2.6.0")]
 
 namespace JuanJuan
 {

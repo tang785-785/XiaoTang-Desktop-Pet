@@ -121,7 +121,7 @@ namespace JuanJuan
         void Head() {
             GraphicsState clip=g.Save();
             using(GraphicsPath above=new GraphicsPath()) {
-                above.AddPolygon(new PointF[]{new PointF(0,0),new PointF(448,0),new PointF(448,221),new PointF(0,151)});
+                above.AddPolygon(new PointF[]{new PointF(0,0),new PointF(448,0),new PointF(448,DeskPlane.EdgeAt(448)),new PointF(0,DeskPlane.EdgeAt(0))});
                 g.SetClip(above,CombineMode.Intersect);
             }
             float bob=.7f*Sin(m.T*2.0)+4.2f*m.Sleep+1.3f*m.Tap;
@@ -130,10 +130,23 @@ namespace JuanJuan
             Face(false);g.Restore(s);g.Restore(clip);
         }
         void Desk() {
-            Line(16,153,432,218,White,5.2f);
-            Line(16,153,432,218,Ink,3.2f);
-            // A quiet grey mouse mat; no background rectangle or frame.
-            Path("M 47 174 L 150 190 C 158 191 162 195 158 202 L 126 245 C 122 250 112 252 103 249 L 18 223 C 12 221 12 217 17 213 L 42 177 Z",0xd6d6d6,0x8a8a8a,2.1f);
+            Line(DeskPlane.EdgeX,DeskPlane.EdgeY,DeskPlane.EdgeEndX,DeskPlane.EdgeAt(DeskPlane.EdgeEndX),White,5.2f);
+            Line(DeskPlane.EdgeX,DeskPlane.EdgeY,DeskPlane.EdgeEndX,DeskPlane.EdgeAt(DeskPlane.EdgeEndX),Ink,3.2f);
+            // Both the mat and keyboard use the same projected u and v basis.
+            const float r=12.5f,b=7.7f,k=.67f;
+            using(GraphicsPath mat=new GraphicsPath()) {
+                mat.AddLine(DeskPlane.Mat(k,0),DeskPlane.Mat(r-k,0));
+                mat.AddBezier(DeskPlane.Mat(r-k,0),DeskPlane.Mat(r,0),DeskPlane.Mat(r,0),DeskPlane.Mat(r,k));
+                mat.AddLine(DeskPlane.Mat(r,k),DeskPlane.Mat(r,b-k));
+                mat.AddBezier(DeskPlane.Mat(r,b-k),DeskPlane.Mat(r,b),DeskPlane.Mat(r,b),DeskPlane.Mat(r-k,b));
+                mat.AddLine(DeskPlane.Mat(r-k,b),DeskPlane.Mat(k,b));
+                mat.AddBezier(DeskPlane.Mat(k,b),DeskPlane.Mat(0,b),DeskPlane.Mat(0,b),DeskPlane.Mat(0,b-k));
+                mat.AddLine(DeskPlane.Mat(0,b-k),DeskPlane.Mat(0,k));
+                mat.AddBezier(DeskPlane.Mat(0,k),DeskPlane.Mat(0,0),DeskPlane.Mat(0,0),DeskPlane.Mat(k,0));
+                mat.CloseFigure();
+                g.FillPath(B(0xd9d9d9),mat);
+                using(Pen edge=P(0x969696,2.0f))g.DrawPath(edge,mat);
+            }
         }
         // A shallow, round-cornered plane. The small keyboard uses one short mark per key.
         static PointF Plane(float u,float v,float z=0){
@@ -220,7 +233,7 @@ namespace JuanJuan
             if(raised) {
                 GraphicsState clip=g.Save();
                 using(GraphicsPath above=new GraphicsPath()){
-                    above.AddPolygon(new PointF[]{new PointF(0,0),new PointF(448,0),new PointF(448,221),new PointF(0,151)});
+                    above.AddPolygon(new PointF[]{new PointF(0,0),new PointF(448,0),new PointF(448,DeskPlane.EdgeAt(448)),new PointF(0,DeskPlane.EdgeAt(0))});
                     g.SetClip(above,CombineMode.Intersect);
                 }
                 LittlePaw(new PointF(297,207),new PointF(x,y),12.8f,true,12.0f);
@@ -230,41 +243,31 @@ namespace JuanJuan
                 LittlePaw(new PointF(284+m.HeadX*.7f,166),new PointF(x,y),8.6f,false,bend);
             }
         }
+        const string MouseShell="M -19 -7 C -20 -21 -11 -29 1 -29 C 13 -29 20 -20 20 -7 C 22 8 14 26 2 29 C -12 31 -20 17 -20 4 C -20 0 -20 -4 -19 -7 Z";
         void Mouse(float left,float right,bool scroll) {
-            // Low-profile curved shell with a softly shaded sidewall, not a flat icon.
-            const string shaped="M -20 -9 C -19 -26 -9 -32 2 -32 C 15 -32 22 -21 23 -7 C 25 9 18 26 6 30 C -8 35 -21 25 -22 11 C -23 4 -22 -4 -20 -9 Z";
-            GraphicsPath shell=Curve(shaped);
-            // Contact shadow on the mat and lower casing are drawn below the upper shell.
-            GraphicsState shadow=g.Save();g.TranslateTransform(2,-7);
-            using(SolidBrush shade=new SolidBrush(Color.FromArgb(68,75,75,75)))g.FillPath(shade,shell);
-            g.Restore(shadow);
-            GraphicsState baseLayer=g.Save();g.TranslateTransform(0,-4.5f);
-            Path(shaped,0xa9a9a9,Ink,2.7f);
-            g.Restore(baseLayer);
-            using(LinearGradientBrush body=new LinearGradientBrush(new PointF(-18,24),new PointF(20,-24),C(0xffffff),C(0xd5d5d5))){
-                body.InterpolationColors=new ColorBlend{Colors=new[]{C(0xffffff),C(0xf6f6f6),C(0xe4e4e4),C(0xbdbdbd)},Positions=new[]{0f,.43f,.77f,1f}};
-                g.FillPath(body,shell);
-            }
-            using(Pen border=P(Ink,2.7f))g.DrawPath(border,shell);
-            // Moving buttons follow the curve of the nose, which points away from the dog.
-            if(left>.1f)Path("M -17 -6 C -18 -21 -10 -28 -2 -29 L -2 -6 C -8 -8 -13 -8 -17 -6 Z",0xb1b1b1);
-            if(right>.1f)Path("M 3 -29 C 14 -28 19 -18 20 -7 C 13 -8 7 -8 3 -6 Z",0xb1b1b1);
-            Path("M -19 -5 C -10 -9 10 -10 21 -5",-1,0x666666,1.7f);
-            Path("M 1 -29 C 0 -21 0 -13 1 -7",-1,Ink,1.6f);
-            // Inset wheel with a small raised tread and soft highlight.
-            Rect(-4.2f,-24.0f,8.4f,14.6f,4.2f,0x555555,Ink,1.0f);
-            float tick=scroll?2*Sin(m.T*34)*Math.Sign(m.Wheel):0;
-            Rect(-2.6f,-22+tick,5.2f,10.9f,2.6f,0x999999);
-            Line(-1.7f,-18+tick,1.7f,-18+tick,0xd8d8d8,.85f);
-            // A tiny curved highlight conveys curvature without a glossy photorealistic look.
-            Path("M -16 3 C -18 12 -14 21 -8 24",-1,White,2.5f);
+            // Quiet white shell, just a small lower edge, two buttons and one wheel.
+            Path(MouseShell,White,Ink,2.65f);
+            if(left>.1f)Path("M -17 -8 C -18 -20 -10 -26 -2 -26 L -2 -7 C -8 -8 -13 -8 -17 -8 Z",0xcdcdcd);
+            if(right>.1f)Path("M 3 -26 C 13 -26 18 -18 18 -8 C 13 -8 8 -8 3 -7 Z",0xcdcdcd);
+            Path("M -19 -7 C -8 -10 10 -10 20 -7",-1,0x777777,1.45f);
+            Line(1,-27,1,-8,Ink,1.45f);
+            float tick=scroll?1.25f*Sin(m.T*34)*Math.Sign(m.Wheel):0;
+            Rect(-2.8f,-22+tick,5.6f,10.3f,2.8f,0x777777);
         }
         void Grip() {
             float x=91+m.MouseX*.58f, y=210+m.MouseY*.52f;
             float left=m.Left?1:Motion.Clip(1-(m.T-m.LeftAt)/.12,0,1);
             float right=m.Right?1:Motion.Clip(1-(m.T-m.RightAt)/.12,0,1);
             bool scroll=m.T-m.WheelAt<.23 || m.Mid || m.T-m.MidAt<.13;
-            GraphicsState mouse=At(x,y,202+m.MouseX*.12f,.79f);
+            float angle=DeskPlane.MouseAngle+m.MouseX*.12f;
+            // Place the lower casing down in screen space (height), not along the desk plane.
+            GraphicsState shadow=At(x+1.1f,y+4.6f,angle,.79f);
+            using(SolidBrush shade=new SolidBrush(Color.FromArgb(48,52,52,52)))g.FillPath(shade,Curve(MouseShell));
+            g.Restore(shadow);
+            GraphicsState baseLayer=At(x,y+2.6f,angle,.79f);
+            Path(MouseShell,0xd8d8d8,Ink,2.45f);
+            g.Restore(baseLayer);
+            GraphicsState mouse=At(x,y,angle,.79f);
             Mouse(left,right,scroll);g.Restore(mouse);
             // A single slender paw rests on the mouse instead of floating beside it.
             float press=(left+right)*1.6f;

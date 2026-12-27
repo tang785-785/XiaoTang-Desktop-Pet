@@ -23,6 +23,14 @@ static class Tests {
         Assert(Desktop.DecodeKey(122,87,0)==122 && Desktop.DecodeKey(123,88,0)==123,"F11/F12");
         Assert(Desktop.DecodeKey(90,21,0)==89,"physical positions, alternative layout");
         Assert(Board.All.Count==104,"104-key layout");
+        PointF k0=Board.Point(Board.Length,Board.Depth), k1=Board.Point(0,Board.Depth), k2=Board.Point(Board.Length,0);
+        PointF m0=DeskPlane.Mat(0,0),m1=DeskPlane.Mat(12.5f,0),m2=DeskPlane.Mat(0,7.7f);
+        float ks=(k1.Y-k0.Y)/(k1.X-k0.X),ms=(m1.Y-m0.Y)/(m1.X-m0.X);
+        Assert(Math.Abs(ks-DeskPlane.Slope)<.0001f && Math.Abs(ms-DeskPlane.Slope)<.0001f,"keyboard and mat parallel to desk edge");
+        Assert(Math.Abs((k2.X-k0.X)/(k2.Y-k0.Y)-(m2.X-m0.X)/(m2.Y-m0.Y))<.0001f,"shared depth axis");
+        Assert(Math.Abs(k0.Y-DeskPlane.EdgeAt(k0.X)-12.375f)<.001f && m0.Y>DeskPlane.EdgeAt(m0.X),"desk objects on viewer side");
+        double angle=DeskPlane.MouseAngle*Math.PI/180;
+        Assert(Math.Abs(Math.Sin(angle)/-Math.Cos(angle)-DeskPlane.DepthX/DeskPlane.DepthY)<.0001,"mouse nose along mat depth");
         Assert(Board.Target(65).X>Board.Target(76).X && Board.Target(65).Y>Board.Target(76).Y,"keyboard orientation from dog seat");
         Assert(Board.Target(32).Y<Board.Target(55).Y,"spacebar faces dog");
         var centers=new System.Collections.Generic.HashSet<PointF>();

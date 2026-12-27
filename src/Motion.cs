@@ -4,6 +4,19 @@ using System.Drawing;
 
 namespace JuanJuan
 {
+    // Shared affine projection for the desk edge, mat, keyboard, and mouse orientation.
+    // u runs along the desk edge; v runs toward the viewer.
+    internal static class DeskPlane
+    {
+        public const float EdgeX=16f, EdgeY=153f, EdgeEndX=432f;
+        public const float Slope=65f/416f, Along=9.1f, DepthX=-6.6f, DepthY=7.6f;
+        public static float EdgeAt(float x){return EdgeY+(x-EdgeX)*Slope;}
+        public static PointF Point(float ox,float oy,float u,float v){
+            return new PointF(ox+Along*u+DepthX*v,oy+Along*Slope*u+DepthY*v);
+        }
+        public static PointF Mat(float u,float v){return Point(63,170,u,v);}
+        public static float MouseAngle {get{return (float)(Math.Atan2(DepthX,-DepthY)*180/Math.PI);}}
+    }
     // Top of an ANSI keyboard in key units. Project once for both the drawing and paw tip.
     internal static class Board
     {
@@ -25,7 +38,7 @@ namespace JuanJuan
             // Screen-left three-quarter view. The keys still read left to right from the dog's seat.
             // The dog is seated behind the desk: rotate the keyboard 180 degrees in its plane.
             float u=Length-x,v=Depth-y;
-            return new PointF(212+9.1f*u-6.6f*v,190+1.85f*u+7.6f*v);
+            return DeskPlane.Point(212,196,u,v);
         }
         static void Add(int code,float x,float y,float w=1,float h=1) {
             var key=new Key(code,x,y,w,h);All.Add(key);map.Add(code,key);
