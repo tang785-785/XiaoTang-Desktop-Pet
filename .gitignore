@@ -1,6 +1,18 @@
+# Build output and packages
 *.exe
-*.ini
-*.zip
+*.dll
 *.pdb
+*.zip
 bin/
 obj/
+release/
+# Local preferences and editor files
+*.ini
+.vs/
+.vscode/
+*.user
+*.suo
+# Temporary generated previews
+promo/
+preview/
+neutral/

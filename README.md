@@ -10,8 +10,9 @@
 [![下载 Windows 版](https://img.shields.io/badge/下载-Windows%20免安装版-2ea44f)](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/latest)
 ![当前版本](https://img.shields.io/badge/版本-v1.2.7-5865F2)
 ![运行方式](https://img.shields.io/badge/运行方式-本地离线-64748B)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-<img src="./demo.gif" alt="小唐桌宠实际键鼠联动演示" width="448">
+<img src="./docs/assets/demo.gif" alt="小唐桌宠实际键鼠联动演示" width="448">
 
 **[下载最新版](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/latest) · [更新记录](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases) · [反馈与建议](https://github.com/tang785-785/XiaoTang-Desktop-Pet/issues)**
 
@@ -57,7 +58,39 @@
 
 ## 🛠️ 源码与构建
 
-在 [v1.2.7 发布页](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/tag/v1.2.7) 下载专门的 XiaoTangDesktopPet-Source-v1.2.7.zip 源码包。解压后，在 Windows 运行 src/build.cmd 编译；test/run-tests.cmd 可执行测试。
+本仓库直接维护 C# / WinForms 源码；不需要下载源码压缩包才能阅读或开发。使用 Windows 10/11 和系统自带的 .NET Framework 4.x C# 编译器：
+
+```bat
+git clone https://github.com/tang785-785/XiaoTang-Desktop-Pet.git
+cd XiaoTang-Desktop-Pet
+src\build.cmd
+test\run-tests.cmd
+```
+
+编译后在仓库根目录生成 `XiaoTangDesktopPet.exe`。测试脚本运行行为、渲染及配置测试。本地设置文件、可执行文件和发行压缩包不会进入 Git。
+
+### 项目结构
+
+| 路径 | 用途 |
+| --- | --- |
+| `src/` | Windows 桌宠、输入联动、动画、绘制与构建脚本 |
+| `test/` | 自动化测试、演示帧生成 |
+| `docs/assets/` | 演示动图 |
+| [CHANGELOG.md](CHANGELOG.md) | 更新记录及历史源码提交 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | 参与项目的指南 |
+| [LICENSE](LICENSE) | MIT 开源许可证 |
+
+### 版本管理
+
+- `main` 保存当前可读源码，历史版本由 Git 的提交记录保存。
+- [Releases](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases) 提供可直接使用的 Windows ZIP，并保留旧版下载。已发布的 v1.2.5–v1.2.7 标签及附件保持原样，不重写历史。
+- 历史发布包中的真实源码已逐版补录，详见 [CHANGELOG.md](CHANGELOG.md)。后续版本直接提交源码、创建版本标签，再发布构建产物。
+
+## 🤝 参与贡献
+
+欢迎报告问题、提出原创皮肤建议，或提交 Pull Request。提交前请阅读 [贡献指南](CONTRIBUTING.md) 并运行测试。
+
+本项目采用 [MIT 许可证](LICENSE)。
 
 ## ⭐ 喜欢就给小唐点个 Star 吧！
 
