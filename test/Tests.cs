@@ -1,0 +1,133 @@
+﻿using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Runtime.InteropServices;
+using JuanJuan;
+
+static class Tests {
+    static int checkedNum;
+    static void Assert(bool ok, string label)
+    { if(!ok)throw new Exception("Failed: "+label);checkedNum++; }
+    [DllImport("user32.dll")]static extern int GetGuiResources(IntPtr proc,int f);
+    [DllImport("user32.dll",EntryPoint="GetWindowLongW")]static extern int GetWindowLong(IntPtr hwnd,int index);
+    static void Unit(){
+        var m=new Motion();
+        Assert(Desktop.DecodeKey(16,54,0)==161,"right shift");
+        Assert(Desktop.DecodeKey(17,29,2)==163,"right ctrl");
+        Assert(Desktop.DecodeKey(18,56,0)==164,"left alt");
+        Assert(Desktop.DecodeKey(13,28,2)==Board.PadEnter && Desktop.DecodeKey(13,28,0)==13,"two enter keys");
+        Assert(Desktop.DecodeKey(37,75,0)==100 && Desktop.DecodeKey(37,75,2)==37,"Num Lock off");
+        int[] cluster={144,145,103,104,105,109,100,101,102,107,97,98,99,96,110};
+        for(int i=0;i<cluster.Length;i++) Assert(Desktop.DecodeKey(cluster[i],69+i,0)==cluster[i],"number pad");
+        Assert(Desktop.DecodeKey(122,87,0)==122 && Desktop.DecodeKey(123,88,0)==123,"F11/F12");
+        Assert(Desktop.DecodeKey(90,21,0)==89,"physical positions, alternative layout");
+        Assert(Board.All.Count==104,"104-key layout");
+        Assert(Board.Target(65).X>Board.Target(76).X && Board.Target(65).Y>Board.Target(76).Y,"keyboard orientation from dog seat");
+        Assert(Board.Target(32).Y<Board.Target(55).Y,"spacebar faces dog");
+        var centers=new System.Collections.Generic.HashSet<PointF>();
+        double time=0;
+        foreach(var spot in Board.All){
+            Assert(centers.Add(spot.Center),"unique center");
+            Assert(spot.Center.X>160 && spot.Center.X<430 && spot.Center.Y>185 && spot.Center.Y<286,"within reference keyboard");
+            m.Key(spot.Code,true,time);
+            m.Tick(time+.016,0,0);
+            Assert(m.Lift>0,"curved transfer");
+            m.Tick(time+.06,0,0);
+            Assert(Math.Abs(m.Tip.X-spot.Center.X)<.001 && Math.Abs(m.Tip.Y-spot.Center.Y)<.001 && m.Lift<.001 && m.Lit(spot.Code),"actual contact "+spot.Code);
+            m.Key(spot.Code,false,time+.065);
+            time+=.075;
+        }
+        m.Tick(time+.5,0,0);m.Tick(time+.73,0,0);
+        Assert(m.Focus==0 && m.Tip==Board.Rest && m.Held.Count==0,"return to rest");
+        m.Key(160,true,10);m.Key(162,true,10.05);m.Key(83,true,10.1);m.Key(83,true,10.11);
+        m.Tick(10.17,0,0);
+        Assert(m.Held.Count==3 && m.Lit(160) && m.Lit(162) && m.Lit(83) && m.Tip==Board.Target(83),"chord & repeat");
+        m.Key(83,false,10.18);m.Key(162,false,10.19);m.Key(160,false,10.2);
+        m.Tick(10.8,0,0);Assert(!m.Lit(83) && m.Held.Count==0,"clear keys");
+        m.Key(65,true,11);m.Privacy(true,11.02);m.Key(65,true,11.2);m.Tick(11.26,0,0);
+        Assert(!m.Lit(65)&& m.Tip==Board.Rest && m.Tap>0 && m.Focus==0,"masked taps");
+        m.Privacy(false,11.5);m.Move(-20,7,12);m.Tick(12.01,0,0);
+        Assert(m.MouseX<0 && m.MouseY>0,"motion");
+        m.Move(64,-48,12.05);m.Tick(12.07,0,0);
+        Assert(m.MouseX>0 && m.MouseY<0,"positive physical mouse direction");
+        m.Buttons(5,0,12.1); Assert(m.Left && m.Right,"mouse down");
+        m.Buttons(10,0,12.2); Assert(!m.Left && !m.Right,"mouse up");
+        m.Buttons(1024,-120,12.3);Assert(m.Wheel==-1,"wheel");
+        m.Paused=true;m.Clear(13);m.Move(89,-1,13.1);m.Key(65,true,13.1);m.Tick(13.12,0,0);
+        Assert(m.Focus==0 && m.MouseX==0 && m.Held.Count==0,"paused");
+        m.Paused=false;
+        for(int i=0;i<60;i++)m.Tick(50+i*.05,0,0);
+        Assert(m.Sleep>.98,"doze");
+        m.Clear(53);Assert(m.Held.Count==0 && m.Focus==0,"reset");
+        for(int i=0;i<1000;i++){
+            int k=65+i%26;
+            double when=54+i*.03;
+            Desktop.ApplyKeyboard(m,k,0,0,when);Desktop.ApplyKeyboard(m,k,0,1,when+.01);
+            m.Tick(when+.025,0,0);
+            if(m.Held.Count!=0 || !m.Lit(k) || m.Focus!=k)throw new Exception("fast typing state");
+        }
+        m.Tick(85,0,0);
+        Assert(m.Focus==0 && m.Held.Count==0,"rapid inputs release");
+        for(int i=0;i<2;i++) {
+            Desktop.ApplyKeyboard(m,17,29,0,86+i);
+            Desktop.ApplyKeyboard(m,18,56,0,86+i);
+            Desktop.ApplyKeyboard(m,121,68,0,86+i);
+            Assert(m.Private==(i==0) && m.Focus==0,"Ctrl+Alt+F10");
+        }
+        var gaze=new Motion();
+        gaze.Tick(0,0,0);gaze.Move(85,-20,.01);
+        for(int i=1;i<10;i++) gaze.Tick(i*.02,1,-1);
+        Assert(gaze.LookX>0 && gaze.LookY<0 && gaze.HeadX>0 && gaze.HeadY<0,"mouse eyes and head follow");
+        gaze.Key(65,true,.22);
+        for(int i=12;i<20;i++) gaze.Tick(i*.02,-1,-1);
+        Assert(gaze.LookY>0 && gaze.HeadY>0,"keyboard gaze overrides cursor briefly");
+        Assert(Math.Abs(gaze.HeadTilt)<=4 && Math.Abs(gaze.HeadX)<=1 && Math.Abs(gaze.LookY)<=1,"bounded subtle head");
+        gaze.Key(65,false,.41);
+        for(int i=22;i<55;i++) gaze.Tick(i*.02,-1,-1);
+        Assert(gaze.LookY<0 && gaze.HeadY<0,"eyes and head return to pointer");
+        gaze.Paused=true;gaze.Clear(1.1);gaze.Tick(1.12,1,1);
+        Assert(gaze.LookX==0 && gaze.HeadX==0,"paused gaze resets");
+        Console.WriteLine("Model assertions passed: "+checkedNum);
+    }
+    [STAThread]
+    public static int Main(string[] args){
+        if(args.Length>0 && args[0]=="--model"){try{Unit();return 0;}catch(Exception e){Console.WriteLine(e);return 1;}}
+        Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+        try{
+            Unit();
+            using(var pet=new Pet(null,true)){
+                IntPtr f=Desktop.GetForegroundWindow();
+                pet.Show();Application.DoEvents();pet.Frame();Application.DoEvents();
+                Console.WriteLine("Bounds "+pet.Bounds+"  listener "+pet.IsListening+"  dpi "+Desktop.GetDpiForWindow(pet.Handle));
+                Assert(pet.Visible && pet.IsListening,"listening");
+                Assert(Desktop.GetForegroundWindow()!=pet.Handle && f!=pet.Handle,"no activate");
+                int style=GetWindowLong(pet.Handle,-20);
+                Assert((style&0x8080088)==0x8080088,"layered topmost toolwindow");
+                pet.TogglePass();Assert((GetWindowLong(pet.Handle,-20)&32)!=0,"pass through");pet.Recall();
+                Assert((GetWindowLong(pet.Handle,-20)&32)==0,"reset pass");
+                pet.TogglePause();Assert(!pet.IsListening,"pause");
+                pet.TogglePause();Assert(pet.IsListening,"resume");
+                pet.HidePet();Assert(!pet.IsListening && !pet.Visible,"hide");
+                pet.Recall();Assert(pet.IsListening && pet.Visible,"recall");
+                pet.TogglePrivacy();Assert(pet.model.Private,"privacy");
+                pet.TogglePrivacy();
+                Assert(pet.Width==(int)Math.Ceiling(189.0*Desktop.GetDpiForWindow(pet.Handle)/96.0),"small default size");
+                var proc=Process.GetCurrentProcess();
+                int handles=GetGuiResources(proc.Handle,0);
+                var sw=Stopwatch.StartNew();
+                for(int i=0;i<125;i++){
+                    pet.model.Key(65+(i%2),true,pet.model.T);
+                    pet.model.Move((float)(Math.Cos(i*.06)*17),(float)(Math.Sin(i*.06)*7),pet.model.T);
+                    pet.Frame();pet.model.Key(65+(i%2),false,pet.model.T);Application.DoEvents();
+                }
+                int end=GetGuiResources(proc.Handle,0);
+                Console.WriteLine("Mean draw time "+sw.Elapsed.TotalMilliseconds/125+" ms, GDI "+handles+" -> "+end);
+                Assert(end-handles<12,"no GDI leak");
+                pet.Close();
+            }
+            Console.WriteLine("Passed "+checkedNum+" assertions.");return 0;
+        }catch(Exception e){Console.WriteLine(e.ToString());return 1;}
+    }
+}
