@@ -1,0 +1,23 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build desktop pet
+        shell: cmd
+        run: src\build.cmd
+      - name: Run headless model tests
+        shell: cmd
+        run: test\run-tests.cmd --model

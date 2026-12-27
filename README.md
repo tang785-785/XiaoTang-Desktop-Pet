@@ -10,6 +10,7 @@
 [![下载 Windows 版](https://img.shields.io/badge/下载-Windows%20免安装版-2ea44f)](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/latest)
 ![当前版本](https://img.shields.io/badge/版本-v1.2.7-5865F2)
 ![运行方式](https://img.shields.io/badge/运行方式-本地离线-64748B)
+[![Windows CI](https://github.com/tang785-785/XiaoTang-Desktop-Pet/actions/workflows/windows-ci.yml/badge.svg)](https://github.com/tang785-785/XiaoTang-Desktop-Pet/actions/workflows/windows-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 <img src="./docs/assets/demo.gif" alt="小唐桌宠实际键鼠联动演示" width="448">
@@ -67,7 +68,7 @@ src\build.cmd
 test\run-tests.cmd
 ```
 
-编译后在仓库根目录生成 `XiaoTangDesktopPet.exe`。测试脚本运行行为、渲染及配置测试。本地设置文件、可执行文件和发行压缩包不会进入 Git。
+编译后在仓库根目录生成 `XiaoTangDesktopPet.exe`。测试脚本运行行为、渲染及配置测试；GitHub Actions 自动构建并运行无需交互桌面的模型测试（test/run-tests.cmd --model），实际桌面交互仍在 Windows 本地验证。本地设置文件、可执行文件和发行压缩包不会进入 Git。
 
 ### 项目结构
 
