@@ -10,24 +10,26 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("小唐桌宠")]
 [assembly: AssemblyDescription("XiaoTang Desktop Pet — local keyboard and mouse animation")]
 [assembly: AssemblyProduct("小唐桌宠")]
-[assembly: AssemblyVersion("1.2.6.0")]
-[assembly: AssemblyFileVersion("1.2.6.0")]
+[assembly: AssemblyVersion("1.2.7.0")]
+[assembly: AssemblyFileVersion("1.2.7.0")]
 
 namespace JuanJuan
 {
     internal sealed class Options
     {
         public int Size=1;
+        public int LeftClickColor=Art.DefaultLeftColor, RightClickColor=Art.DefaultRightColor;
         public bool Dim, Private, Sleep=true, Remember;
         public Point Place;
         public static readonly float[] Scales={.32f,.421875f,.515625f,.64f};
         static readonly string FileName=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"JuanJuan-Gaze.ini");
-        public void Load()
+        public void Load(){Load(FileName);}
+        internal void Load(string path)
         {
             try {
-                if(!File.Exists(FileName))return;
-                using(var reader=new StreamReader(FileName)){
-                    for(int i=0;i<12;i++){
+                if(!File.Exists(path))return;
+                using(var reader=new StreamReader(path)){
+                    for(int i=0;i<32;i++){
                         string line=reader.ReadLine();if(line==null)break;
                         string[] p=line.Split(new char[]{'='}, StringSplitOptions.None);int n;
                         if(p.Length!=2 || !int.TryParse(p[1],out n))continue;
@@ -37,6 +39,8 @@ namespace JuanJuan
                             case "Dim": Dim=n==1;break;
                             case "Private": Private=n==1;break;
                             case "Sleep": Sleep=n!=0;break;
+                            case "LeftClickColor": if(n>=0 && n<=0xffffff)LeftClickColor=n;break;
+                            case "RightClickColor": if(n>=0 && n<=0xffffff)RightClickColor=n;break;
                             case "Left": Place.X=n;break;
                             case "Top": Place.Y=n;Remember=true;break;
                         }
@@ -44,12 +48,13 @@ namespace JuanJuan
                 }
             } catch(IOException){} catch(UnauthorizedAccessException){}
         }
-        public void Save()
+        public void Save(){Save(FileName);}
+        internal void Save(string path)
         {
             try {
                 string[] lines={"Size="+Size,"Dim="+(Dim?1:0),"Private="+(Private?1:0),
-                    "Sleep="+(Sleep?1:0),"Left="+Place.X,"Top="+Place.Y};
-                File.WriteAllLines(FileName,lines);
+                    "Sleep="+(Sleep?1:0),"Left="+Place.X,"Top="+Place.Y,"LeftClickColor="+LeftClickColor,"RightClickColor="+RightClickColor};
+                File.WriteAllLines(path,lines);
             } catch(IOException){} catch(UnauthorizedAccessException){}
         }
     }
@@ -93,12 +98,14 @@ namespace JuanJuan
         double checkedAt, sampled, saveAt;
         ToolStripMenuItem maskItem,throughItem,fadeItem,sleepItem,hideItem,pauseItem;
         ToolStripMenuItem[] sizes;
+        ToolStripMenuItem leftColorItem,rightColorItem;
 
         public Pet(EventWaitHandle wake,bool testing)
         {
             recall=wake;testMode=testing;
             if(!testMode)opt.Load();
             model.Private=opt.Private;model.Dozing=opt.Sleep;
+            art.LeftClickColor=opt.LeftClickColor;art.RightClickColor=opt.RightClickColor;
 
             Text="小唐桌宠";Icon=icon;
             FormBorderStyle=FormBorderStyle.None;
@@ -180,6 +187,10 @@ namespace JuanJuan
             pop.Items.Add(new ToolStripSeparator());
 
             sizes=Choices("大小",new[]{"迷你  ·  144 px","小号  ·  189 px","中号  ·  231 px","大号  ·  287 px"},delegate(int n){opt.Size=n;ResizePet(false,false);});
+            var mouseColors=Item(pop.Items,"鼠标点击颜色",null);
+            leftColorItem=Item(mouseColors.DropDownItems,"左键颜色…",delegate{ChooseMouseColor(true);});
+            rightColorItem=Item(mouseColors.DropDownItems,"右键颜色…",delegate{ChooseMouseColor(false);});
+            Item(mouseColors.DropDownItems,"恢复默认点击颜色",delegate{SetMouseColors(Art.DefaultLeftColor,Art.DefaultRightColor);});
             fadeItem=Item(pop.Items,"半透明",delegate{opt.Dim=!opt.Dim;SaveSoon();stale=true;});
             sleepItem=Item(pop.Items,"空闲时打盹",delegate{model.Dozing=!model.Dozing;SaveSoon();});
             pop.Items.Add(new ToolStripSeparator());
@@ -187,6 +198,8 @@ namespace JuanJuan
             hideItem=Item(pop.Items,"收起到托盘",delegate{if(Visible)HidePet();else Recall();});
             Item(pop.Items,"退出小唐桌宠",Close);
             pop.Opening+=delegate{
+                leftColorItem.Text="左键颜色… #"+opt.LeftClickColor.ToString("X6");
+                rightColorItem.Text="右键颜色… #"+opt.RightClickColor.ToString("X6");
                 maskItem.Checked=model.Private;
                 pauseItem.Text=model.Paused?"恢复键鼠联动":"暂停键鼠联动";
                 throughItem.Checked=pass;
@@ -196,6 +209,23 @@ namespace JuanJuan
                 for(int i=0;i<sizes.Length;i++)sizes[i].Checked=opt.Size==i;
 
             };
+        }
+        internal void SetMouseColors(int left,int right) {
+            if(left<0 || left>0xffffff || right<0 || right>0xffffff)return;
+            opt.LeftClickColor=art.LeftClickColor=left;
+            opt.RightClickColor=art.RightClickColor=right;
+            stale=true;SaveSoon();
+        }
+        void ChooseMouseColor(bool left) {
+            using(var picker=new ColorDialog()){
+                int value=left?opt.LeftClickColor:opt.RightClickColor;
+                picker.Color=Color.FromArgb(unchecked((int)0xff000000)|value);
+                picker.FullOpen=true;picker.AllowFullOpen=true;picker.AnyColor=true;picker.SolidColorOnly=true;
+                if(picker.ShowDialog(this)==DialogResult.OK){
+                    int chosen=picker.Color.ToArgb()&0xffffff;
+                    SetMouseColors(left?chosen:opt.LeftClickColor,left?opt.RightClickColor:chosen);
+                }
+            }
         }
         internal void TogglePrivacy()
         {

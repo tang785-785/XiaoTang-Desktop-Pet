@@ -13,6 +13,8 @@ namespace JuanJuan
     {
         public const int Width=448, Height=296;
         const int Ink=0x161616, White=0xffffff;
+        public const int DefaultLeftColor=0xff584b, DefaultRightColor=0x2684ff;
+        public int LeftClickColor=DefaultLeftColor, RightClickColor=DefaultRightColor;
         readonly Dictionary<string,GraphicsPath> curves=new Dictionary<string,GraphicsPath>();
         readonly Dictionary<int,SolidBrush> brushes=new Dictionary<int,SolidBrush>();
         Graphics g;
@@ -243,36 +245,40 @@ namespace JuanJuan
                 LittlePaw(new PointF(284+m.HeadX*.7f,166),new PointF(x,y),8.6f,false,bend);
             }
         }
-        const string MouseShell="M -19 -7 C -20 -21 -11 -29 1 -29 C 13 -29 20 -20 20 -7 C 22 8 14 26 2 29 C -12 31 -20 17 -20 4 C -20 0 -20 -4 -19 -7 Z";
+        const string MouseShell="M -18 -6 C -18 -21 -9 -28 1 -28 C 12 -28 19 -19 19 -6 C 20 10 13 25 1 28 C -11 30 -20 16 -19 3 C -19 0 -19 -3 -18 -6 Z";
+        static Color ClickShade(int value,float intensity) {
+            float a=Motion.Clip(.62f+.38f*intensity,0,1);
+            return Color.FromArgb((int)(255+(C(value).R-255)*a),(int)(255+(C(value).G-255)*a),(int)(255+(C(value).B-255)*a));
+        }
         void Mouse(float left,float right,bool scroll) {
-            // Quiet white shell, just a small lower edge, two buttons and one wheel.
-            Path(MouseShell,White,Ink,2.65f);
-            if(left>.1f)Path("M -17 -8 C -18 -20 -10 -26 -2 -26 L -2 -7 C -8 -8 -13 -8 -17 -8 Z",0xcdcdcd);
-            if(right>.1f)Path("M 3 -26 C 13 -26 18 -18 18 -8 C 13 -8 8 -8 3 -7 Z",0xcdcdcd);
-            Path("M -19 -7 C -8 -10 10 -10 20 -7",-1,0x777777,1.45f);
-            Line(1,-27,1,-8,Ink,1.45f);
-            float tick=scroll?1.25f*Sin(m.T*34)*Math.Sign(m.Wheel):0;
-            Rect(-2.8f,-22+tick,5.6f,10.3f,2.8f,0x777777);
+            // Single white rounded shell. Each click fills the entire visible button half.
+            GraphicsPath shell=Curve(MouseShell);
+            g.FillPath(B(White),shell);
+            GraphicsState clip=g.Save();
+            g.SetClip(shell,CombineMode.Intersect);
+            if(left>.05f)using(SolidBrush fill=new SolidBrush(ClickShade(LeftClickColor,left)))
+                g.FillPolygon(fill,new[]{new PointF(-24,-33),new PointF(1,-33),new PointF(-.8f,-15),new PointF(1,8),new PointF(-24,8)});
+            if(right>.05f)using(SolidBrush fill=new SolidBrush(ClickShade(RightClickColor,right)))
+                g.FillPolygon(fill,new[]{new PointF(1,-33),new PointF(24,-33),new PointF(24,8),new PointF(1,8),new PointF(-.8f,-15)});
+            g.Restore(clip);
+            using(Pen border=P(Ink,2.7f))g.DrawPath(border,shell);
+            Path("M 1 -27 C -1 -20 -1 -12 1 8",-1,scroll?0x888888:Ink,scroll?2.6f:1.85f);
         }
         void Grip() {
             float x=91+m.MouseX*.58f, y=210+m.MouseY*.52f;
-            float left=m.Left?1:Motion.Clip(1-(m.T-m.LeftAt)/.12,0,1);
-            float right=m.Right?1:Motion.Clip(1-(m.T-m.RightAt)/.12,0,1);
+            float left=m.Left?1:Motion.Clip(1-(m.T-m.LeftAt)/.24,0,1);
+            float right=m.Right?1:Motion.Clip(1-(m.T-m.RightAt)/.24,0,1);
             bool scroll=m.T-m.WheelAt<.23 || m.Mid || m.T-m.MidAt<.13;
             float angle=DeskPlane.MouseAngle+m.MouseX*.12f;
             // Place the lower casing down in screen space (height), not along the desk plane.
-            GraphicsState shadow=At(x+1.1f,y+4.6f,angle,.79f);
-            using(SolidBrush shade=new SolidBrush(Color.FromArgb(48,52,52,52)))g.FillPath(shade,Curve(MouseShell));
+            GraphicsState shadow=At(x+.8f,y+2.1f,angle,.79f);
+            using(SolidBrush shade=new SolidBrush(Color.FromArgb(37,52,52,52)))g.FillPath(shade,Curve(MouseShell));
             g.Restore(shadow);
-            GraphicsState baseLayer=At(x,y+2.6f,angle,.79f);
-            Path(MouseShell,0xd8d8d8,Ink,2.45f);
-            g.Restore(baseLayer);
             GraphicsState mouse=At(x,y,angle,.79f);
             Mouse(left,right,scroll);g.Restore(mouse);
             // A single slender paw rests on the mouse instead of floating beside it.
             float press=(left+right)*1.6f;
             LittlePaw(new PointF(145+m.HeadX,138),new PointF(x+3,y-4+press),11.8f,false,17.0f);
-            Line(x-1,y-5+press,x+1,y-9+press,Ink,1.6f);
         }
         public void Draw(Graphics surface,Motion state,float scale) {
             m=state;g=surface;

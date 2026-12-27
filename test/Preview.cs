@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using JuanJuan;
@@ -21,7 +21,7 @@ static class Preview {
           if((i-46)%7==0){if(old!=0)m.Key(old,false,t);m.Key(k,true,t);old=k;}
           if((i-46)%7==5 && old!=0){m.Key(old,false,t);old=0;}
         }else{if(old!=0){m.Key(old,false,t);old=0;} gx=.75f;gy=-.2f; m.Move(3,-2,t);}
-        if(i==25)m.Buttons(1,0,t);if(i==29)m.Buttons(2,0,t);
+        if(i==25)m.Buttons(1,0,t);if(i==32)m.Buttons(2,0,t);if(i==34)m.Buttons(4,0,t);if(i==41)m.Buttons(8,0,t);
         m.Tick(t,gx,gy);
         using(var img=new Bitmap(Art.Width,Art.Height,PixelFormat.Format32bppPArgb)){
           using(var g=Graphics.FromImage(img)){g.Clear(Color.Transparent);a.Draw(g,m,1f);}

@@ -22,13 +22,15 @@ static class Tests {
         for(int i=0;i<cluster.Length;i++) Assert(Desktop.DecodeKey(cluster[i],69+i,0)==cluster[i],"number pad");
         Assert(Desktop.DecodeKey(122,87,0)==122 && Desktop.DecodeKey(123,88,0)==123,"F11/F12");
         Assert(Desktop.DecodeKey(90,21,0)==89,"physical positions, alternative layout");
-        Assert(Board.All.Count==104,"104-key layout");
+        Assert(Board.All.Count==68,"68-key layout");
+        Assert(Board.Has(37)&&Board.Has(38)&&Board.Has(39)&&Board.Has(40)&&Board.Has(46)&&Board.Has(33)&&Board.Has(34)&&Board.Has(35),"compact arrows and navigation");
+        Assert(!Board.Has(112)&&!Board.Has(144)&&!Board.Has(96)&&!Board.Has(Board.PadEnter),"no F-row or numpad");
         PointF k0=Board.Point(Board.Length,Board.Depth), k1=Board.Point(0,Board.Depth), k2=Board.Point(Board.Length,0);
         PointF m0=DeskPlane.Mat(0,0),m1=DeskPlane.Mat(12.5f,0),m2=DeskPlane.Mat(0,7.7f);
         float ks=(k1.Y-k0.Y)/(k1.X-k0.X),ms=(m1.Y-m0.Y)/(m1.X-m0.X);
         Assert(Math.Abs(ks-DeskPlane.Slope)<.0001f && Math.Abs(ms-DeskPlane.Slope)<.0001f,"keyboard and mat parallel to desk edge");
         Assert(Math.Abs((k2.X-k0.X)/(k2.Y-k0.Y)-(m2.X-m0.X)/(m2.Y-m0.Y))<.0001f,"shared depth axis");
-        Assert(Math.Abs(k0.Y-DeskPlane.EdgeAt(k0.X)-12.375f)<.001f && m0.Y>DeskPlane.EdgeAt(m0.X),"desk objects on viewer side");
+        Assert(Math.Abs(k0.Y-DeskPlane.EdgeAt(k0.X)-12.34375f)<.001f && m0.Y>DeskPlane.EdgeAt(m0.X),"desk objects on viewer side");
         double angle=DeskPlane.MouseAngle*Math.PI/180;
         Assert(Math.Abs(Math.Sin(angle)/-Math.Cos(angle)-DeskPlane.DepthX/DeskPlane.DepthY)<.0001,"mouse nose along mat depth");
         Assert(Board.Target(65).X>Board.Target(76).X && Board.Target(65).Y>Board.Target(76).Y,"keyboard orientation from dog seat");
@@ -96,6 +98,28 @@ static class Tests {
         Assert(gaze.LookY<0 && gaze.HeadY<0,"eyes and head return to pointer");
         gaze.Paused=true;gaze.Clear(1.1);gaze.Tick(1.12,1,1);
         Assert(gaze.LookX==0 && gaze.HeadX==0,"paused gaze resets");
+        // Config roundtrip without touching the user's ini; old files retain defaults.
+        string config=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"XiaoTang-test-"+Guid.NewGuid().ToString("N")+".ini");
+        try {
+            System.IO.File.WriteAllText(config,"Size=2\nSleep=0\n");
+            var opts=new Options();opts.Load(config);
+            Assert(opts.LeftClickColor==Art.DefaultLeftColor&&opts.RightClickColor==Art.DefaultRightColor&&opts.Size==2,"legacy settings defaults");
+            opts.LeftClickColor=0x11cc55;opts.RightClickColor=0xcc44aa;opts.Save(config);
+            var copy=new Options();copy.Load(config);
+            Assert(copy.LeftClickColor==0x11cc55&&copy.RightClickColor==0xcc44aa,"independent colors persist");
+        } finally {if(System.IO.File.Exists(config))System.IO.File.Delete(config);}
+        using(var art=new Art())using(var bitmap=new Bitmap(Art.Width,Art.Height)){
+            art.LeftClickColor=0x11cc55;art.RightClickColor=0xcc44aa;
+            var click=new Motion();click.Buttons(1|4,0,.02);click.Tick(.03,0,0);
+            using(var graphics=Graphics.FromImage(bitmap))art.Draw(graphics,click,1);
+            int lc=0,rc=0;
+            for(int y=175;y<251;y++)for(int x=48;x<130;x++){
+                int rgb=bitmap.GetPixel(x,y).ToArgb()&0xffffff;
+                if(rgb==0x11cc55)lc++;if(rgb==0xcc44aa)rc++;
+            }
+            Console.WriteLine("Colored mouse pixels: "+lc+" / "+rc);
+            Assert(lc>90&&rc>90,"large independently colored button regions");
+        }
         Console.WriteLine("Model assertions passed: "+checkedNum);
     }
     [STAThread]

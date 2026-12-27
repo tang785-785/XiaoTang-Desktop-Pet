@@ -21,7 +21,7 @@ namespace JuanJuan
     internal static class Board
     {
         public const int PadEnter=256;
-        public const float Length=22.75f,Depth=6.35f;
+        public const float Length=16f,Depth=5f;
         public struct Key
         {
             public readonly int Code;
@@ -37,8 +37,8 @@ namespace JuanJuan
         public static PointF Point(float x,float y) {
             // Screen-left three-quarter view. The keys still read left to right from the dog's seat.
             // The dog is seated behind the desk: rotate the keyboard 180 degrees in its plane.
-            float u=Length-x,v=Depth-y;
-            return DeskPlane.Point(212,196,u,v);
+            float u=(Length-x)*1.30f,v=(Depth-y)*1.12f;
+            return DeskPlane.Point(225,198,u,v);
         }
         static void Add(int code,float x,float y,float w=1,float h=1) {
             var key=new Key(code,x,y,w,h);All.Add(key);map.Add(code,key);
@@ -47,22 +47,13 @@ namespace JuanJuan
             foreach(int k in codes){Add(k,x,y);x++;}
         }
         static Board() {
-            Add(27,0,0);
-            Row(2,0,112,113,114,115);Row(6.5f,0,116,117,118,119);
-            Row(11,0,120,121,122,123);Row(15.4f,0,44,145,19);
-            Row(0,1.35f,192,49,50,51,52,53,54,55,56,57,48,189,187);Add(8,13,1.35f,2);
-            Add(9,0,2.35f,1.5f);Row(1.5f,2.35f,81,87,69,82,84,89,85,73,79,80,219,221);Add(220,13.5f,2.35f,1.5f);
-            Add(20,0,3.35f,1.75f);Row(1.75f,3.35f,65,83,68,70,71,72,74,75,76,186,222);Add(13,12.75f,3.35f,2.25f);
-            Add(160,0,4.35f,2.25f);Row(2.25f,4.35f,90,88,67,86,66,78,77,188,190,191);Add(161,12.25f,4.35f,2.75f);
-            Add(162,0,5.35f,1.25f);Add(91,1.25f,5.35f,1.25f);Add(164,2.5f,5.35f,1.25f);
-            Add(32,3.75f,5.35f,6.25f);Add(165,10,5.35f,1.25f);Add(92,11.25f,5.35f,1.25f);
-            Add(93,12.5f,5.35f,1.25f);Add(163,13.75f,5.35f,1.25f);
-            Row(15.4f,1.35f,45,36,33);Row(15.4f,2.35f,46,35,34);
-            Add(38,16.4f,4.35f);Row(15.4f,5.35f,37,40,39);
-            Row(18.75f,1.35f,144,111,106,109);Row(18.75f,2.35f,103,104,105);
-            Row(18.75f,3.35f,100,101,102);Row(18.75f,4.35f,97,98,99);
-            Add(107,21.75f,2.35f,1,2);Add(PadEnter,21.75f,4.35f,1,2);
-            Add(96,18.75f,5.35f,2);Add(110,20.75f,5.35f);
+            // Compact 65% / 68 keys. Arrow cluster and four navigation keys, no numpad or F-row.
+            Add(27,0,0);Row(1,0,49,50,51,52,53,54,55,56,57,48,189,187);Add(8,13,0,2);Add(46,15,0);
+            Add(9,0,1,1.5f);Row(1.5f,1,81,87,69,82,84,89,85,73,79,80,219,221);Add(220,13.5f,1,1.5f);Add(33,15,1);
+            Add(20,0,2,1.75f);Row(1.75f,2,65,83,68,70,71,72,74,75,76,186,222);Add(13,12.75f,2,2.25f);Add(34,15,2);
+            Add(160,0,3,2.25f);Row(2.25f,3,90,88,67,86,66,78,77,188,190,191);Add(161,12.25f,3,1.75f);Add(38,14,3);Add(35,15,3);
+            Add(162,0,4,1.25f);Add(91,1.25f,4,1.25f);Add(164,2.5f,4,1.25f);
+            Add(32,3.75f,4,6.25f);Add(165,10,4);Add(93,11,4);Add(163,12,4);Row(13,4,37,40,39);
         }
         public static bool Has(int k){return map.ContainsKey(k);}
         public static PointF Target(int k){
