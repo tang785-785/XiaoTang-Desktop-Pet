@@ -8,7 +8,7 @@
 学习、写代码、赶作业，都有一只小狗默默陪着你。
 
 [![下载 Windows 版](https://img.shields.io/badge/下载-Windows%20免安装版-2ea44f)](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/latest)
-![当前版本](https://img.shields.io/badge/版本-v1.2.5-5865F2)
+![当前版本](https://img.shields.io/badge/版本-v1.2.6-5865F2)
 ![运行方式](https://img.shields.io/badge/运行方式-本地离线-64748B)
 
 <img src="./demo.gif" alt="小唐桌宠实际键鼠联动演示" width="448">
@@ -28,7 +28,7 @@
 ## 📥 三步开始
 
 1. 打开 [最新版下载页](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/latest)。
-2. 在 Assets 中下载 Windows 版 ZIP（当前版本：[v1.2.5](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/download/v1.2.5/XiaoTangDesktopPet-Windows-v1.2.5.zip)）。
+2. 在 Assets 中下载 Windows 版 ZIP（当前版本：[v1.2.6](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/download/v1.2.6/XiaoTangDesktopPet-Windows-v1.2.6.zip)）。
 3. 解压到可写的文件夹，双击 XiaoTangDesktopPet.exe。
 
 适用于 Windows 10/11，依赖系统 .NET Framework 4.x。若桌宠被收起，可从任务栏右下角的托盘（可能在隐藏图标内）找到它。
@@ -41,6 +41,10 @@
 | 暂停动画联动 | 右键托盘图标 → 暂停键鼠联动 |
 | 收起或退出 | 右键托盘图标 → 收起到托盘 / 退出 |
 
+## 🆕 v1.2.6 视觉打磨
+
+简化鼠标外形，保留浅浅的立体侧边；桌沿、键盘及鼠标垫采用统一的平面投影，边缘间距更自然。原有键鼠联动及隐私设置保持不变。
+
 ## 🎨 皮肤计划
 
 **第一款皮肤：简笔小狗 · 已上线。**
@@ -51,7 +55,7 @@
 
 ## 🛠️ 源码与构建
 
-在 [v1.2.5 发布页](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/tag/v1.2.5) 下载专门的 XiaoTangDesktopPet-Source-v1.2.5.zip 源码包。解压后，在 Windows 运行 src/build.cmd 编译；test/run-tests.cmd 可执行测试。
+在 [v1.2.6 发布页](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/tag/v1.2.6) 下载专门的 XiaoTangDesktopPet-Source-v1.2.6.zip 源码包。解压后，在 Windows 运行 src/build.cmd 编译；test/run-tests.cmd 可执行测试。
 
 ## ⭐ 喜欢就给小唐点个 Star 吧！
 
