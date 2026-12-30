@@ -1,0 +1,112 @@
+name: Package and publish XiaoTang v1.3.0
+
+# This branch packages only the tested main commit. Never run on a pull request.
+on:
+  push:
+    branches: [release/v1.3.0]
+    paths: [.github/workflows/xiaotang-v1.3.0.yml]
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_COMMIT: 095462ad9f9a14000d06d67daf0b6dbe0ee83982
+  WINDOWS_ZIP: XiaoTangDesktopPet-Windows-v1.3.0.zip
+  SOURCE_ZIP: XiaoTangDesktopPet-Source-v1.3.0.zip
+
+jobs:
+  package:
+    if: github.repository == 'tang785-785/XiaoTang-Desktop-Pet' && github.event.before == '095462ad9f9a14000d06d67daf0b6dbe0ee83982'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 095462ad9f9a14000d06d67daf0b6dbe0ee83982
+          persist-credentials: false
+      - name: Build the verified revision
+        shell: cmd
+        run: src\build.cmd
+      - name: Test settings, rendering and input logic
+        shell: cmd
+        run: test\run-tests.cmd --model
+      - name: Create portable and source archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD) -ne $env:SOURCE_COMMIT) { throw 'Wrong source revision' }
+          $app = Get-Item 'XiaoTangDesktopPet.exe'
+          if ([Reflection.AssemblyName]::GetAssemblyName($app.FullName).Version.ToString() -ne '1.3.0.0') { throw 'Wrong version' }
+          if ($app.VersionInfo.ProductName -ne '小唐桌宠') { throw 'Wrong product name' }
+          $folder = 'XiaoTangDesktopPet'
+          New-Item -ItemType Directory -Path $folder | Out-Null
+          Copy-Item -Path $app.FullName, 'LICENSE' -Destination $folder
+          @'
+          小唐桌宠 v1.3.0  ·  Windows 10 / 11
+          完整解压后双击 XiaoTangDesktopPet.exe。程序可离线使用。
+          右键小唐或托盘图标，选择「设置…」，即可开启或关闭自启、选择键鼠颜色及试按预览。
+          设置会自动保存在当前账户。移动或删除小唐前请先关闭开机自启。
+          旧版用户请先退出小唐，备份原程序，再替换 EXE。保留原来的 JuanJuan-Gaze.ini。
+          项目地址  https://github.com/tang785-785/XiaoTang-Desktop-Pet
+          '@ | Set-Content -Encoding utf8BOM "$folder/使用说明.txt"
+          Compress-Archive -Path $folder -DestinationPath $env:WINDOWS_ZIP
+          git archive --format=zip --prefix=XiaoTangDesktopPet-1.3.0/ --output=$env:SOURCE_ZIP $env:SOURCE_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw 'Source archive failed' }
+          Expand-Archive $env:WINDOWS_ZIP -DestinationPath verify
+          if ((Get-FileHash "verify/$folder/$($app.Name)").Hash -ne (Get-FileHash $app.FullName).Hash) { throw 'Executable mismatch' }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: XiaoTang-v1.3.0
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            XiaoTangDesktopPet-Windows-v1.3.0.zip
+            XiaoTangDesktopPet-Source-v1.3.0.zip
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: XiaoTang-v1.3.0
+      - name: Check archives and publish the new version without replacing old releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: tang785-785/XiaoTang-Desktop-Pet
+        run: |
+          set -euo pipefail
+          tag=v1.3.0
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$SOURCE_COMMIT"
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq 'length')" = 0
+          unzip -tq "$WINDOWS_ZIP"
+          unzip -tq "$SOURCE_ZIP"
+          unzip -Z1 "$WINDOWS_ZIP" | grep -Fx 'XiaoTangDesktopPet/XiaoTangDesktopPet.exe'
+          unzip -Z1 "$SOURCE_ZIP" | grep -Fx 'XiaoTangDesktopPet-1.3.0/src/Settings.cs'
+          cat > notes.md <<'NOTES'
+          ## 本地设置与按键预览
+
+          下载 **XiaoTangDesktopPet-Windows-v1.3.0.zip**，完整解压后双击 XiaoTangDesktopPet.exe。旧版用户请先退出小唐，备份原程序，替换 EXE 并保留原配置。
+
+          - 右键小唐或托盘图标，选择「设置…」。支持当前账户的开机自启，默认关闭。
+          - 鼠标左右键和键盘高亮可以分别选色，支持试按预览和恢复默认颜色。
+          - 可直接调节大小、半透明和空闲打盹，也可打开程序文件夹。
+
+          适用于 Windows 10 / 11，依赖 .NET Framework 4.x。程序可离线使用，未签名。安装包由 Windows CI 构建，通过模型及渲染测试。
+
+          ![设置窗口布局预览](https://raw.githubusercontent.com/tang785-785/XiaoTang-Desktop-Pet/095462ad9f9a14000d06d67daf0b6dbe0ee83982/docs/assets/settings.png)
+
+          ### SHA-256
+          NOTES
+          sha256sum "$WINDOWS_ZIP" "$SOURCE_ZIP" | sed 's/^/    /' >> notes.md
+          gh release create "$tag" --draft --target "$SOURCE_COMMIT" --title '小唐桌宠 v1.3.0 · 本地设置与按键预览' --notes-file notes.md "$WINDOWS_ZIP" "$SOURCE_ZIP"
+          gh release download "$tag" --dir check --pattern "$WINDOWS_ZIP" --pattern "$SOURCE_ZIP"
+          cmp "$WINDOWS_ZIP" "check/$WINDOWS_ZIP"
+          cmp "$SOURCE_ZIP" "check/$SOURCE_ZIP"
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$SOURCE_COMMIT"
+          gh release edit "$tag" --draft=false --latest
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$SOURCE_COMMIT"
