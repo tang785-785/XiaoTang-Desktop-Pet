@@ -10,20 +10,31 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("小唐桌宠")]
 [assembly: AssemblyDescription("XiaoTang Desktop Pet — local keyboard and mouse animation")]
 [assembly: AssemblyProduct("小唐桌宠")]
-[assembly: AssemblyVersion("1.2.7.0")]
-[assembly: AssemblyFileVersion("1.2.7.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 namespace JuanJuan
 {
     internal sealed class Options
     {
         public int Size=1;
-        public int LeftClickColor=Art.DefaultLeftColor, RightClickColor=Art.DefaultRightColor;
+        public int LeftClickColor=Art.DefaultLeftColor, RightClickColor=Art.DefaultRightColor, KeyColor=Art.DefaultKeyColor;
         public bool Dim, Private, Sleep=true, Remember;
         public Point Place;
         public static readonly float[] Scales={.32f,.421875f,.515625f,.64f};
-        static readonly string FileName=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"JuanJuan-Gaze.ini");
-        public void Load(){Load(FileName);}
+        static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"XiaoTangDesktopPet");
+        static readonly string FileName=Path.Combine(Folder,"settings.ini");
+        public void Load()
+        {
+            if(File.Exists(FileName)) { Load(FileName); return; }
+            string legacy=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"JuanJuan-Gaze.ini");
+            if(File.Exists(legacy)) { Load(legacy); return; }
+            // A previous portable install may have been left at the root of D:.
+            try {
+                if(new DriveInfo("D").DriveType==DriveType.Fixed && File.Exists(@"D:\桌宠.exe"))
+                    Load(@"D:\JuanJuan-Gaze.ini");
+            } catch(IOException){} catch(UnauthorizedAccessException){} catch(System.Security.SecurityException){}
+        }
         internal void Load(string path)
         {
             try {
@@ -41,6 +52,7 @@ namespace JuanJuan
                             case "Sleep": Sleep=n!=0;break;
                             case "LeftClickColor": if(n>=0 && n<=0xffffff)LeftClickColor=n;break;
                             case "RightClickColor": if(n>=0 && n<=0xffffff)RightClickColor=n;break;
+                            case "KeyColor": if(n>=0 && n<=0xffffff)KeyColor=n;break;
                             case "Left": Place.X=n;break;
                             case "Top": Place.Y=n;Remember=true;break;
                         }
@@ -48,14 +60,27 @@ namespace JuanJuan
                 }
             } catch(IOException){} catch(UnauthorizedAccessException){}
         }
-        public void Save(){Save(FileName);}
-        internal void Save(string path)
+        public bool Save(){return Save(FileName);}
+        internal bool Save(string path)
         {
+            string tmp=null;
             try {
                 string[] lines={"Size="+Size,"Dim="+(Dim?1:0),"Private="+(Private?1:0),
-                    "Sleep="+(Sleep?1:0),"Left="+Place.X,"Top="+Place.Y,"LeftClickColor="+LeftClickColor,"RightClickColor="+RightClickColor};
-                File.WriteAllLines(path,lines);
-            } catch(IOException){} catch(UnauthorizedAccessException){}
+                    "Sleep="+(Sleep?1:0),"Left="+Place.X,"Top="+Place.Y,"LeftClickColor="+LeftClickColor,
+                    "RightClickColor="+RightClickColor,"KeyColor="+KeyColor};
+                string parent=Path.GetDirectoryName(Path.GetFullPath(path));
+                Directory.CreateDirectory(parent);
+                tmp=Path.Combine(parent,Guid.NewGuid().ToString("N")+".tmp");
+                File.WriteAllLines(tmp,lines);
+                if(File.Exists(path))File.Replace(tmp,path,null);
+                else File.Move(tmp,path);
+                tmp=null;
+                return true;
+            } catch(IOException){} catch(UnauthorizedAccessException){} catch(System.Security.SecurityException){}
+            finally {
+                if(tmp!=null)try{File.Delete(tmp);}catch(IOException){}catch(UnauthorizedAccessException){}catch(System.Security.SecurityException){}
+            }
+            return false;
         }
     }
 
@@ -90,6 +115,9 @@ namespace JuanJuan
         readonly Font titleFont=new Font("Microsoft YaHei UI",10F,FontStyle.Bold);
         readonly Icon icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         readonly EventWaitHandle recall;
+        internal EventWaitHandle SettingsRequest;
+        internal SettingsWindow PanelWindow;
+        bool saveFailed;
         Canvas surface;
         bool ready, sizing, dragging, pass, listening, cleanup, stale=true, hasPoint, changed;
         bool locked;
@@ -105,7 +133,7 @@ namespace JuanJuan
             recall=wake;testMode=testing;
             if(!testMode)opt.Load();
             model.Private=opt.Private;model.Dozing=opt.Sleep;
-            art.LeftClickColor=opt.LeftClickColor;art.RightClickColor=opt.RightClickColor;
+            art.LeftClickColor=opt.LeftClickColor;art.RightClickColor=opt.RightClickColor;art.KeyColor=opt.KeyColor;
 
             Text="小唐桌宠";Icon=icon;
             FormBorderStyle=FormBorderStyle.None;
@@ -151,14 +179,22 @@ namespace JuanJuan
         void SaveSettings()
         {
             if(!changed||testMode)return;
-            opt.Place=Location;opt.Private=model.Private;opt.Sleep=model.Dozing;opt.Save();changed=false;
+            opt.Place=Location;opt.Private=model.Private;opt.Sleep=model.Dozing;
+            bool success=opt.Save();
+            if(!success && !saveFailed)
+                tray.ShowBalloonTip(3500,"小唐桌宠","无法保存偏好，请检查本地应用数据文件夹的权限或空间。",ToolTipIcon.Warning);
+            saveFailed=!success;changed=false;
+            if(PanelWindow!=null)PanelWindow.ReportSave(success);
         }
         ToolStripMenuItem Item(ToolStripItemCollection list, string label, Action action)
         {
             var item=new ToolStripMenuItem(label);
             item.ForeColor=Color.Black;
             item.Padding=new Padding(3,4,5,4);
-            if(action!=null)item.Click+=delegate{action();};
+            if(action!=null)item.Click+=delegate{
+                action();
+                if(PanelWindow!=null && !PanelWindow.IsDisposed)PanelWindow.Sync();
+            };
             list.Add(item);
             return item;
         }
@@ -177,7 +213,7 @@ namespace JuanJuan
             pop.Font=menuFont;
             pop.Renderer=new ToolStripProfessionalRenderer(new MenuColors()){RoundedEdges=false};
             pop.ShowImageMargin=false;pop.ShowCheckMargin=true;
-            ToolStripMenuItem title=Item(pop.Items,"小唐桌宠",null);
+            ToolStripMenuItem title=Item(pop.Items,"设置…",OpenSettings);
             title.Font=titleFont;title.ForeColor=Color.Black;
             pop.Items.Add(new ToolStripSeparator());
             maskItem=Item(pop.Items,"隐藏具体键位",TogglePrivacy);
@@ -194,7 +230,7 @@ namespace JuanJuan
             fadeItem=Item(pop.Items,"半透明",delegate{opt.Dim=!opt.Dim;SaveSoon();stale=true;});
             sleepItem=Item(pop.Items,"空闲时打盹",delegate{model.Dozing=!model.Dozing;SaveSoon();});
             pop.Items.Add(new ToolStripSeparator());
-            Item(pop.Items,"回到屏幕右下角",delegate{Recall();ResizePet(false,true);SaveSoon();});
+            Item(pop.Items,"回到屏幕右下角",Home);
             hideItem=Item(pop.Items,"收起到托盘",delegate{if(Visible)HidePet();else Recall();});
             Item(pop.Items,"退出小唐桌宠",Close);
             pop.Opening+=delegate{
@@ -209,6 +245,35 @@ namespace JuanJuan
                 for(int i=0;i<sizes.Length;i++)sizes[i].Checked=opt.Size==i;
 
             };
+        }
+        internal void OpenSettings()
+        {
+            if(cleanup)return;
+            if(PanelWindow==null || PanelWindow.IsDisposed) {
+                PanelWindow=new SettingsWindow(this,icon,testMode);
+                PanelWindow.FormClosed+=delegate{ PanelWindow=null; };
+                PanelWindow.Show();
+            } else {
+                if(PanelWindow.WindowState==FormWindowState.Minimized)
+                    PanelWindow.WindowState=FormWindowState.Normal;
+                PanelWindow.Show();
+                PanelWindow.BringToFront();
+                PanelWindow.Activate();
+            }
+            PanelWindow.Sync();
+            if(saveFailed)PanelWindow.ReportSave(false);
+        }
+        internal Options Preferences {get{return opt;}}
+        internal void ApplyPanel(int size,bool dim,bool sleep,int left,int right,int key)
+        {
+            if(size<0 || size>=Options.Scales.Length || key<0 || key>0xffffff ||
+               left<0 || left>0xffffff || right<0 || right>0xffffff)return;
+            bool resize=opt.Size!=size;
+            opt.Size=size; opt.Dim=dim; model.Dozing=opt.Sleep=sleep;
+            art.KeyColor=opt.KeyColor=key;
+            SetMouseColors(left,right);
+            if(resize)ResizePet(false,false);
+            SaveSettings();
         }
         internal void SetMouseColors(int left,int right) {
             if(left<0 || left>0xffffff || right<0 || right>0xffffff)return;
@@ -246,6 +311,10 @@ namespace JuanJuan
         internal void HidePet()
         {
             Hide();model.Clear(Now);UpdateInput();
+        }
+        internal void Home()
+        {
+            Recall();ResizePet(false,true);SaveSoon();
         }
         internal void Recall()
         {
@@ -318,6 +387,7 @@ namespace JuanJuan
             if(!ready||cleanup)return;
             double now=Now;
             if(recall!=null && recall.WaitOne(0))Recall();
+            if(SettingsRequest!=null && SettingsRequest.WaitOne(0))OpenSettings();
             if(changed && now>=saveAt)SaveSettings();
             if(locked || !Visible || surface==null) {timer.Interval=150;return;}
             Point pos=Point.Empty;
@@ -400,7 +470,9 @@ namespace JuanJuan
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            SaveSettings();base.OnFormClosing(e);
+            SaveSettings();
+            if(PanelWindow!=null)PanelWindow.Close();
+            base.OnFormClosing(e);
         }
         protected override void Dispose(bool disposing)
         {
@@ -408,6 +480,7 @@ namespace JuanJuan
                 cleanup=true;
                 Microsoft.Win32.SystemEvents.SessionSwitch-=SessionSwitch;
                 if(listening)Desktop.Listen(IntPtr.Zero,false);
+                if(PanelWindow!=null)PanelWindow.Dispose();
                 timer.Dispose();tray.Visible=false;tray.Dispose();
                 pop.Dispose();menuFont.Dispose();titleFont.Dispose();
                 if(surface!=null)surface.Dispose();art.Dispose();icon.Dispose();
@@ -417,16 +490,64 @@ namespace JuanJuan
     }
     static class Program
     {
-        [STAThread]
-        public static void Main()
+        const string WakeName=@"Local\JuanJuan_Gaze_DesktopPet_0240";
+        const string SettingsName=@"Local\XiaoTangDesktopPet_OpenSettings_130";
+        // Called only after the user accepts the installer's shortcut prompt.
+        static void DesktopShortcut()
         {
-            bool first;
-            using(var wake=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\JuanJuan_Gaze_DesktopPet_0240",out first)){
-                if(!first){wake.Set();return;}
-                Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
-                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
-                try{using(Pet pet=new Pet(wake,false))Application.Run(pet);}
-                catch(Exception ex){MessageBox.Show("小唐桌宠无法继续运行。\r\n"+ex.Message,"小唐桌宠",MessageBoxButtons.OK,MessageBoxIcon.Error);}
+            try {
+                string desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                if(String.IsNullOrEmpty(desktop))throw new DirectoryNotFoundException();
+                string file=Path.Combine(desktop,"小唐桌宠.lnk");
+                if(File.Exists(file))return;
+                Type shellType=Type.GetTypeFromProgID("WScript.Shell",true);
+                object shell=Activator.CreateInstance(shellType);
+                object link=shellType.InvokeMember("CreateShortcut",BindingFlags.InvokeMethod,null,shell,new object[]{file});
+                Type t=link.GetType();
+                t.InvokeMember("TargetPath",BindingFlags.SetProperty,null,link,new object[]{Application.ExecutablePath});
+                t.InvokeMember("WorkingDirectory",BindingFlags.SetProperty,null,link,new object[]{Application.StartupPath});
+                t.InvokeMember("Description",BindingFlags.SetProperty,null,link,new object[]{"小唐桌宠 · 右键打开设置"});
+                t.InvokeMember("Save",BindingFlags.InvokeMethod,null,link,null);
+                if(!File.Exists(file))throw new IOException();
+            } catch(Exception) {
+                MessageBox.Show("未能添加桌面快捷方式，仍可打开小唐。程序位置为"+Environment.NewLine+Application.ExecutablePath,
+                    "小唐桌宠",MessageBoxButtons.OK,MessageBoxIcon.Information);
+            }
+        }
+        [STAThread]
+        public static void Main(string[] args)
+        {
+            bool settings=Array.IndexOf(args,"--settings")>=0;
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            if(Array.IndexOf(args,"--shortcut")>=0)DesktopShortcut();
+            try {
+                while(true) {
+                    bool first;
+                    using(var wake=new EventWaitHandle(false,EventResetMode.AutoReset,WakeName,out first)){
+                        if(first) {
+                            using(var requests=new EventWaitHandle(false,EventResetMode.AutoReset,SettingsName))
+                            using(Pet pet=new Pet(wake,false)) {
+                                pet.SettingsRequest=requests;
+                                if(settings)pet.Shown+=delegate{pet.BeginInvoke((Action)pet.OpenSettings);};
+                                Application.Run(pet);
+                            }
+                            return;
+                        }
+                        wake.Set();
+                        if(!settings)return;
+                        try {
+                            using(var requests=EventWaitHandle.OpenExisting(SettingsName))requests.Set();
+                            return;
+                        } catch(WaitHandleCannotBeOpenedException) {}
+                    }
+                    // Release our handle first so closing v1.2.7 can remove the old event.
+                    if(MessageBox.Show("旧版小唐仍在运行。请右键小唐或托盘图标，选择“退出小唐桌宠”，然后点“重试”。",
+                        "小唐桌宠 · 切换到新版",MessageBoxButtons.RetryCancel,MessageBoxIcon.Information)!=DialogResult.Retry)return;
+                }
+            } catch(Exception ex) {
+                MessageBox.Show("小唐桌宠无法继续运行。\r\n"+ex.Message,"小唐桌宠",MessageBoxButtons.OK,MessageBoxIcon.Error);
             }
         }
     }

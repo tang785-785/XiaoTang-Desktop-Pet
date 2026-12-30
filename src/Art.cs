@@ -13,8 +13,8 @@ namespace JuanJuan
     {
         public const int Width=448, Height=296;
         const int Ink=0x161616, White=0xffffff;
-        public const int DefaultLeftColor=0xff584b, DefaultRightColor=0x2684ff;
-        public int LeftClickColor=DefaultLeftColor, RightClickColor=DefaultRightColor;
+        public const int DefaultLeftColor=0xff584b, DefaultRightColor=0x2684ff, DefaultKeyColor=Ink;
+        public int LeftClickColor=DefaultLeftColor, RightClickColor=DefaultRightColor, KeyColor=DefaultKeyColor;
         readonly Dictionary<string,GraphicsPath> curves=new Dictionary<string,GraphicsPath>();
         readonly Dictionary<int,SolidBrush> brushes=new Dictionary<int,SolidBrush>();
         Graphics g;
@@ -171,8 +171,8 @@ namespace JuanJuan
             float x=k.X,y=k.Y;
             if(pressed) {
                 PointF[] poly={Plane(x,y),Plane(x+k.W,y),Plane(x+k.W,y+k.H),Plane(x,y+k.H)};
-                g.FillPolygon(B(Ink),poly);
-                using(Pen edge=P(Ink,1.85f))g.DrawPolygon(edge,poly);
+                using(SolidBrush keyFill=new SolidBrush(C(KeyColor)))g.FillPolygon(keyFill,poly);
+                using(Pen edge=P(KeyColor,1.85f))g.DrawPolygon(edge,poly);
             } else if(k.Code==32) {
                 PointF[] block={Plane(x+.14f,y+.14f),Plane(x+k.W-.14f,y+.14f),
                     Plane(x+k.W-.14f,y+k.H-.14f),Plane(x+.14f,y+k.H-.14f)};
