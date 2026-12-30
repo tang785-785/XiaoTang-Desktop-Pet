@@ -8,14 +8,14 @@
 学习、写代码、赶作业，都有一只小狗默默陪着你。
 
 [![下载 Windows 版](https://img.shields.io/badge/下载-Windows%20免安装版-2ea44f)](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/latest)
-![源码版本](https://img.shields.io/badge/源码-v1.3.0-5865F2)
+![当前版本](https://img.shields.io/badge/版本-v1.3.0-5865F2)
 ![运行方式](https://img.shields.io/badge/运行方式-本地离线-64748B)
 [![Windows CI](https://github.com/tang785-785/XiaoTang-Desktop-Pet/actions/workflows/windows-ci.yml/badge.svg)](https://github.com/tang785-785/XiaoTang-Desktop-Pet/actions/workflows/windows-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 <img src="./docs/assets/demo.gif" alt="小唐桌宠实际键鼠联动演示" width="448">
 
-**[下载最新源码](https://github.com/tang785-785/XiaoTang-Desktop-Pet/archive/refs/heads/main.zip) · [下载免安装版](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/latest) · [更新记录](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases) · [反馈与建议](https://github.com/tang785-785/XiaoTang-Desktop-Pet/issues)**
+**[下载 Windows 免安装版](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/download/v1.3.0/XiaoTangDesktopPet-Windows-v1.3.0.zip) · [下载源码](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/download/v1.3.0/XiaoTangDesktopPet-Source-v1.3.0.zip) · [更新记录](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases) · [反馈与建议](https://github.com/tang785-785/XiaoTang-Desktop-Pet/issues)**
 
 </div>
 
@@ -29,13 +29,15 @@
 - **保护隐私**：本地运行，无需联网或登录，不保存输入内容；支持隐藏具体键位和暂停联动。
 - **免安装**：解压即可使用，方便分享给朋友。
 
-## 📥 运行 v1.3.0
+## 📥 三步开始
 
-1. [下载源码 ZIP](https://github.com/tang785-785/XiaoTang-Desktop-Pet/archive/refs/heads/main.zip)，将压缩包完整解压到可写的文件夹。
-2. 如果旧版小唐还在运行，先右键桌宠或托盘图标，选择「退出小唐桌宠」。
-3. 在刚解压的文件夹内双击 `Start.cmd`。首次启动会用 Windows 自带的 .NET Framework 4.x 编译器生成 `XiaoTangDesktopPet.exe` 并打开设置。以后可以直接双击 EXE 启动小唐。
+1. 下载 [小唐桌宠 v1.3.0 · Windows 免安装版](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/download/v1.3.0/XiaoTangDesktopPet-Windows-v1.3.0.zip)，把整个压缩包解压到可写的文件夹。
+2. 双击 `XiaoTangDesktopPet.exe`。小唐默认出现在屏幕右下角。
+3. 右键小唐或任务栏托盘图标，选择「设置…」。改动会自动保存在本机。
 
-适用于 Windows 10 / 11。生成程序和日常使用都可以离线完成。想直接使用已编译好的旧版，可以[下载 v1.2.7 免安装包](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/download/v1.2.7/XiaoTangDesktopPet-Windows-v1.2.7.zip)。旧版没有独立设置窗口。
+**从旧版升级**　先右键退出小唐并备份原程序，再把新版 EXE 放到原目录，保留原来的 `JuanJuan-Gaze.ini`。如果原程序改过名字，可以沿用原文件名。
+
+适用于 Windows 10 / 11，依赖系统 .NET Framework 4.x。免安装包未签名，程序可以离线使用。[查看发布说明和文件校验值](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/tag/v1.3.0)
 
 ## 常用操作
 
@@ -50,13 +52,13 @@
 | 暂停动画联动 | 右键托盘图标 → 暂停键鼠联动 |
 | 收起或退出 | 右键托盘图标 → 收起到托盘 / 退出 |
 
-## v1.3.0 · 本地设置与按键预览（源码版）
+## v1.3.0 · 本地设置与按键预览
 
 <img src="./docs/assets/settings.png" width="664" alt="小唐桌宠离线设置窗口布局预览">
 
 右键小唐或托盘图标，选择「设置…」。开机自启默认关闭，打开后只对当前 Windows 账户生效。如果要移动程序，请先关闭自启，移动后再开启。
 
-外观和位置保存在 `%LOCALAPPDATA%\XiaoTangDesktopPet\settings.ini`。从旧版升级时，请保留原配置。如果想沿用旧版的颜色和位置，首次运行前把旧版的 `JuanJuan-Gaze.ini` 复制到新程序所在的目录。已有本地设置时优先使用本地设置。
+外观和位置保存在 `%LOCALAPPDATA%\XiaoTangDesktopPet\settings.ini`。首次运行时会尝试读取程序目录里的旧配置，已有本地设置时优先使用本地设置。
 
 ## v1.2.7 · 68 键与彩色反馈
 
@@ -72,7 +74,7 @@
 
 ## 🛠️ 源码与构建
 
-本仓库直接维护 C# / WinForms 源码；不需要下载源码压缩包才能阅读或开发。使用 Windows 10/11 和系统自带的 .NET Framework 4.x C# 编译器：
+[下载 v1.3.0 源码包](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/download/v1.3.0/XiaoTangDesktopPet-Source-v1.3.0.zip)，完整解压到新目录后双击 `Start.cmd`，即可在本机编译并打开设置。也可以用以下命令从当前主分支构建和测试。
 
 ```bat
 git clone https://github.com/tang785-785/XiaoTang-Desktop-Pet.git
@@ -98,7 +100,7 @@ test\run-tests.cmd
 ### 版本管理
 
 - `main` 保存当前可读源码，历史版本由 Git 的提交记录保存。
-- [Releases](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases) 提供可直接使用的 Windows ZIP，并保留旧版下载。已发布的 v1.2.5–v1.2.7 标签及附件保持原样，不重写历史。
+- [Releases](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases) 提供可直接使用的 Windows ZIP，并保留旧版下载。已发布的标签和附件保持原样。
 - 历史发布包中的真实源码已逐版补录，详见 [CHANGELOG.md](CHANGELOG.md)。后续版本直接提交源码、创建版本标签，再发布构建产物。
 
 ## 🤝 参与贡献
