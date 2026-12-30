@@ -104,10 +104,30 @@ static class Tests {
             System.IO.File.WriteAllText(config,"Size=2\nSleep=0\n");
             var opts=new Options();opts.Load(config);
             Assert(opts.LeftClickColor==Art.DefaultLeftColor&&opts.RightClickColor==Art.DefaultRightColor&&opts.Size==2,"legacy settings defaults");
-            opts.LeftClickColor=0x11cc55;opts.RightClickColor=0xcc44aa;opts.Save(config);
+            Assert(opts.KeyColor==Art.DefaultKeyColor && !opts.Sleep,"legacy keyboard default and sleep");
+            opts.LeftClickColor=0x11cc55;opts.RightClickColor=0xcc44aa;opts.KeyColor=0x3249ca;
+            opts.Dim=true;opts.Private=true;opts.Place=new Point(-220,124);
+            Assert(opts.Save(config),"replace existing config");
             var copy=new Options();copy.Load(config);
             Assert(copy.LeftClickColor==0x11cc55&&copy.RightClickColor==0xcc44aa,"independent colors persist");
+            Assert(copy.KeyColor==0x3249ca && copy.Size==2 && copy.Dim && !copy.Sleep && copy.Private,"settings persist");
+            Assert(copy.Remember && copy.Place==opts.Place,"negative screen coordinates");
+            System.IO.File.WriteAllText(config,"KeyColor=-1\nLeftClickColor=16777216\nSize=9\nRightClickColor=0\n");
+            copy=new Options();copy.Load(config);
+            Assert(copy.KeyColor==Art.DefaultKeyColor && copy.LeftClickColor==Art.DefaultLeftColor && copy.Size==1,"reject bad settings");
+            Assert(copy.RightClickColor==0,"black allowed");
+            System.IO.File.Delete(config);
+            Assert(copy.Save(config),"first save");
         } finally {if(System.IO.File.Exists(config))System.IO.File.Delete(config);}
+        string path=@"D:\小唐 桌宠\XiaoTangDesktopPet.exe";
+        Assert(Startup.Command(path)=="\""+path+"\"","startup path quoted");
+        Assert(Startup.Matches(Startup.Command(path),path.ToUpperInvariant()),"case-insensitive startup match");
+        Assert(!Startup.Matches(Startup.Command(path)+" --settings",path),"other commands are distinct");
+        bool different;
+        Startup fake=new Startup(true);
+        Assert(!fake.Read(out different) && !different,"startup default is off");
+        fake.Set(true); Assert(fake.Read(out different) && !different,"enable in memory");
+        fake.Set(false); Assert(!fake.Read(out different) && !different,"remove in memory");
         using(var art=new Art())using(var bitmap=new Bitmap(Art.Width,Art.Height)){
             art.LeftClickColor=0x11cc55;art.RightClickColor=0xcc44aa;
             var click=new Motion();click.Buttons(1|4,0,.02);click.Tick(.03,0,0);
@@ -119,6 +139,13 @@ static class Tests {
             }
             Console.WriteLine("Colored mouse pixels: "+lc+" / "+rc);
             Assert(lc>90&&rc>90,"large independently colored button regions");
+            art.KeyColor=0x45d760;
+            click.Key(32,true,.05);click.Key(65,true,.05);click.Tick(.12,0,0);
+            using(var graphics=Graphics.FromImage(bitmap))art.Draw(graphics,click,1);
+            int kc=0;
+            for(int y=185;y<286;y++)for(int x=160;x<430;x++)
+                if((bitmap.GetPixel(x,y).ToArgb()&0xffffff)==art.KeyColor)kc++;
+            Assert(kc>50,"keyboard color rendered");
         }
         Console.WriteLine("Model assertions passed: "+checkedNum);
     }
@@ -146,6 +173,23 @@ static class Tests {
                 pet.TogglePrivacy();Assert(pet.model.Private,"privacy");
                 pet.TogglePrivacy();
                 Assert(pet.Width==(int)Math.Ceiling(189.0*Desktop.GetDpiForWindow(pet.Handle)/96.0),"small default size");
+                pet.OpenSettings();Application.DoEvents();
+                SettingsWindow window=pet.PanelWindow;
+                Assert(window!=null && window.Visible,"modeless settings visible");
+                pet.OpenSettings();Assert(Object.ReferenceEquals(window,pet.PanelWindow),"reuse window");
+                pet.ApplyPanel(2,true,false,0x003322,0x116644,0xcc2345);window.Sync();
+                Assert(pet.Preferences.Dim && pet.Preferences.Size==2 && !pet.model.Dozing,"apply appearance");
+                Assert(pet.Preferences.KeyColor==0xcc2345 && pet.Preferences.LeftClickColor==0x003322,"apply all colors");
+                pet.ApplyPanel(7,false,true,1,2,3);
+                Assert(pet.Preferences.Size==2 && pet.Preferences.KeyColor==0xcc2345,"reject invalid selection");
+                window.ResetColors();
+                Assert(pet.Preferences.KeyColor==Art.DefaultKeyColor && pet.Preferences.RightClickColor==Art.DefaultRightColor && pet.Preferences.Dim,"colors reset only");
+                window.Close();Application.DoEvents();
+                Assert(pet.Visible && pet.PanelWindow==null,"closing settings keeps pet");
+                pet.HidePet();pet.OpenSettings();Application.DoEvents();
+                Assert(pet.PanelWindow.Visible && !pet.Visible,"settings work when hidden");
+                pet.PanelWindow.Close();pet.Recall();
+                pet.ApplyPanel(1,false,true,Art.DefaultLeftColor,Art.DefaultRightColor,Art.DefaultKeyColor);
                 var proc=Process.GetCurrentProcess();
                 int handles=GetGuiResources(proc.Handle,0);
                 var sw=Stopwatch.StartNew();
