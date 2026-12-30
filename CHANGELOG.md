@@ -2,12 +2,13 @@
 
 本项目通过 Git 记录源码变更，通过 GitHub Releases 提供可下载的程序。
 
-## v1.3.0 · 源码更新
+## v1.3.0 — 2026-12-30
 
 - 右键小唐或托盘图标即可打开离线设置窗口。
 - 支持为当前 Windows 账户开启或关闭开机自启，默认关闭。
 - 可分别选择鼠标左右键与键盘的高亮颜色，并在窗口内试按预览。
 - 集中设置大小、半透明和空闲打盹，保留原有颜色与位置。
+- [源码快照](https://github.com/tang785-785/XiaoTang-Desktop-Pet/commit/095462ad9f9a14000d06d67daf0b6dbe0ee83982) · [发布页](https://github.com/tang785-785/XiaoTang-Desktop-Pet/releases/tag/v1.3.0)
 
 ## v1.2.7 — 2026-12-27
 
